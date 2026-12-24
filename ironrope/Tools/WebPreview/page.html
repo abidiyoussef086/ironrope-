@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironrope</title>
+<style>
+:root { --gold: #ffcb57; --purple: #9a4dff; --red: #ee5136; font: clamp(11px, 1.48vh, 22px)/1.3 "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif; color: #fff; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100vh; overflow: hidden; background: #050508; user-select: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; }
+.layer { position: fixed; inset: 0; pointer-events: none; }
+h1, h2, #callout, #clock { font-weight: 800; text-transform: uppercase; line-height: 1; }
+kbd { font: inherit; font-weight: 700; display: inline-block; min-width: 1.7em; padding: .05em .45em; margin: 0 .3em 0 1.4em; text-align: center; border: 1px solid #ffffff59; border-radius: .25em; background: #0009; }
+kbd:first-child, .pair { margin-left: 0; }
+.keys { position: absolute; bottom: 2.4em; left: 0; right: 0; width: fit-content; margin: auto; padding: .5em 1em; background: #08080ccc; color: #ececf2; }
+.bar { height: 1.3em; background: #0d0d12e6; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--purple); }
+body:not([data-screen=match]) .match, body:not([data-screen=player], [data-screen=opponent]) .select, body:not([data-screen=edit]) .edit { display: none; }
+
+.top { text-align: center; padding-top: 2.6em; text-shadow: 0 2px 10px #000; }
+#company { font-size: 2em; color: color-mix(in srgb, var(--company), #fff 35%); }
+#venue { color: #c4c4cf; margin: .5em 0 1.3em; }
+#prompt { font-size: 3.2em; color: var(--gold); }
+.cards { position: absolute; bottom: 5.8em; left: 50%; translate: -50%; display: flex; gap: 4.5em; }
+.card { width: 41em; max-width: 44vw; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 1.3em 1.6em; background: #08080cd9; border-top: .2em solid #44444f; color: #a9a9b6; }
+.card.active { border-color: var(--gold); color: #fff; }
+.card h2 { font-size: 2em; margin-bottom: .3em; }
+.card.active h2::before { content: "‹ "; color: var(--gold); }
+.card.active h2::after { content: " ›"; color: var(--gold); }
+.card dl { display: grid; grid-template-columns: 6.2em 1fr; gap: .35em .6em; align-items: center; }
+.card dd { height: .8em; }
+
+.card button { visibility: hidden; margin-top: .7em; }
+.card.active button { visibility: visible; }
+button { font: inherit; color: inherit; background: #ffffff14; border: 1px solid #ffffff40; border-radius: .25em; padding: .3em .8em; cursor: pointer; pointer-events: auto; }
+button:hover, button:focus-visible { background: #ffffff30; outline: none; }
+
+#trouble { position: fixed; z-index: 9; top: 1em; left: 1em; right: 1em; padding: 1em; background: #7a0f1c; font-size: 1.3em; user-select: text; }
+#editor { position: absolute; right: 2.6em; top: 2.6em; bottom: 5.4em; width: 37em; max-width: 48vw; padding: 1.6em; background: #08080ce0; border-top: .2em solid var(--company); display: flex; flex-direction: column; overflow-y: auto; pointer-events: auto; }
+#editor h2 { font-size: 2.6em; color: var(--gold); }
+#edit-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4em; margin: 1.1em 0; }
+#edit-tabs .active { background: var(--gold); border-color: var(--gold); color: #14120a; font-weight: 700; }
+.row { display: grid; grid-template-columns: 8.5em 2.4em 1fr 2.4em; align-items: center; gap: .5em; min-height: 3.4em; padding: .45em .7em; border-left: .25em solid transparent; }
+.row.active { background: #ffffff12; border-color: var(--gold); }
+.row span { font-size: 1.1em; color: #c4c4cf; }
+.row b { text-align: center; font-size: 1.25em; }
+.step { font-size: 1.4em; line-height: 1; padding: .2em 0; }
+.swatches { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(7, 1fr); gap: .4em; }
+.swatches button { height: 1.75em; padding: 0; border-color: #ffffff38; }
+.swatches .picked { outline: .18em solid #fff; outline-offset: .1em; }
+.edit .keys { right: 40em; max-width: calc(100vw - 42em); }
+.actions { display: flex; gap: .6em; margin-top: auto; padding-top: 1.2em; }
+.actions button { flex: 1; padding: .6em; font-size: 1.15em; }
+#edit-done { background: var(--gold); border-color: var(--gold); color: #14120a; font-weight: 700; }
+@media (max-aspect-ratio: 1) { #editor { left: 1em; right: 1em; top: auto; bottom: 1em; width: auto; max-width: none; height: 52vh; padding: 1.1em; } .edit .keys { display: none; } }
+
+.fighter { position: absolute; top: 2.4em; left: 3em; width: 35em; max-width: 38vw; padding: 1em 1.4em 1.2em; background: #08080cc7; border-left: .4em solid var(--trim); }
+.fighter + .fighter { left: auto; right: 3em; border-left: 0; border-right: .4em solid var(--trim); text-align: right; }
+.fighter h2 { font-size: 1.7em; margin-bottom: .45em; }
+.fighter.fired h2::after { content: "Fired up"; margin: 0 .7em; font-size: .7em; color: var(--gold); }
+.fighter .health i { background: var(--red); }
+.fighter .stamina { height: 1em; margin-top: .4em; }
+.fighter + .fighter .bar i { margin-left: auto; }
+#clock { position: absolute; top: 1.35em; left: 0; right: 0; text-align: center; font-size: 2.4em; text-shadow: 0 2px 8px #000; font-variant-numeric: tabular-nums; }
+#callout { position: absolute; top: 16.5%; left: 0; right: 0; text-align: center; font-size: 3.6em; color: var(--gold); text-shadow: 0 .05em .25em #000; }
+body:not([data-screen=match]) #callout { font-size: 1.8em; color: #fff; }
+.pop { animation: pop .16s ease-out; }
+@keyframes pop { from { scale: 1.35; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+#gauge { position: absolute; bottom: 5.8em; left: 50%; translate: -50%; width: 38em; max-width: 80vw; text-align: center; text-shadow: 0 2px 6px #000; }
+#gauge h2 { font-size: 1.9em; color: var(--gold); }
+#gauge p { font-size: 1.3em; margin: .3em 0 .6em; }
+#gauge .bar { height: 1.7em; }
+#gauge.hold i { background: var(--red); }
+#cover-keys { bottom: 4.6em; font-size: 1.35em; color: var(--gold); }
+#result { position: absolute; bottom: 0; left: 0; right: 0; padding: 2.2em 1em; text-align: center; background: #07070be0; border-block: .2em solid var(--company); }
+#winner { font-size: 4.4em; color: var(--gold); }
+#finish { font-size: 1.8em; margin: .5em 0 1.4em; }
+
+#start { display: none; place-content: center; text-align: center; background: #050508b8; cursor: pointer; pointer-events: auto; }
+.paused #start { display: grid; }
+#start h1 { font-size: 7em; letter-spacing: -.01em; }
+#start p { font-size: 1.7em; margin: .5em 0 1.8em; color: var(--gold); }
+#start table { margin: auto; text-align: left; font-size: 1.2em; border-spacing: 0 .5em; color: #d8d8e0; }
+#start kbd { margin: 0 1em 0 0; }
+</style>
+<body class="paused" data-screen="player">
+<div id="trouble" role="alert" hidden></div>
+<script>
+// Says what went wrong instead of leaving an empty page.
+function showTrouble(text) {
+	const box = document.getElementById("trouble");
+	box.hidden = false;
+	box.textContent = text;
+}
+addEventListener("error", (event) => showTrouble(`The game stopped: ${event.message}`));
+
+/** Reverses pack in shared.mjs. */
+async function unpack({ plan, size, bytes }) {
+	const packed = Uint8Array.from(atob(bytes), (character) => character.charCodeAt(0));
+	const from = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+	const out = new ArrayBuffer(size);
+	let read = 0;
+	for (const [at, count, type, scale] of plan) {
+		if (type === "u1") { new Uint8Array(out, at, count).set(from.subarray(read, read + count)); read += count; continue; }
+		const whole = new Int32Array(count), signed = type !== "u2";
+		for (let i = 0; i < count; i++) {
+			const folded = from[read + i] | from[read + count + i] << 8;
+			const value = ((i < 3 ? 0 : whole[i - 3]) + (folded & 1 ? ~(folded >> 1) : folded >> 1)) & 0xffff;
+			whole[i] = signed ? value << 16 >> 16 : value;
+		}
+		if (type === "f4") new Float32Array(out, at, count).set(Float32Array.from(whole, (value) => value * scale));
+		else new Uint16Array(out, at, count).set(whole);
+		read += count * 2;
+	}
+	return out;
+}
+
+async function startGame(run) {
+	try {
+		if (!document.createElement("canvas").getContext("webgl2")) throw new Error("this browser has 3D graphics (WebGL 2) turned off. Turn on hardware acceleration, or try another browser");
+		PEOPLE.bytes = await unpack(PEOPLE);
+		run();
+		document.getElementById("start-text").textContent = "Click to play";
+	} catch (error) {
+		showTrouble(`The game could not start: ${error.message}`);
+		throw error;
+	}
+}
+</script>
+<canvas id="view"></canvas>
+
+<div class="layer select">
+	<div class="top"><div id="company"></div><div id="venue"></div><h1 id="prompt"></h1></div>
+	<div class="cards">
+		<section class="card" id="card0"><div><h2></h2><p></p><button>Change look</button></div><dl><dt>Speed</dt><dd class="bar"><i></i></dd><dt>Power</dt><dd class="bar"><i></i></dd><dt>Endurance</dt><dd class="bar"><i></i></dd></dl></section>
+		<section class="card" id="card1"><div><h2></h2><p></p><button>Change look</button></div><dl><dt>Speed</dt><dd class="bar"><i></i></dd><dt>Power</dt><dd class="bar"><i></i></dd><dt>Endurance</dt><dd class="bar"><i></i></dd></dl></section>
+	</div>
+	<div class="keys" id="select-keys"></div>
+</div>
+
+<div class="layer edit">
+	<section id="editor">
+		<h2 id="edit-name"></h2>
+		<div id="edit-tabs"></div>
+		<div id="edit-rows"></div>
+		<div class="actions"><button id="edit-random">Random</button><button id="edit-reset">Original look</button><button id="edit-done">Done</button></div>
+	</section>
+	<div class="keys"><kbd>↑</kbd><kbd class="pair">↓</kbd> Choose <kbd>←</kbd><kbd class="pair">→</kbd> Change <kbd>Tab</kbd> Next page <kbd>R</kbd> Random <kbd>Enter</kbd> Done, or drag to turn</div>
+</div>
+
+<div class="layer match">
+	<section class="fighter" id="fighter0"><h2></h2><div class="bar health"><i></i></div><div class="bar stamina"><i></i></div></section>
+	<section class="fighter" id="fighter1"><h2></h2><div class="bar health"><i></i></div><div class="bar stamina"><i></i></div></section>
+	<div id="clock">0:00</div>
+	<div id="gauge" hidden><h2 id="gauge-title"></h2><p id="gauge-hint"></p><div class="bar"><i id="gauge-fill"></i></div></div>
+	<div class="keys" id="cover-keys" hidden><kbd>X</kbd> Pin <kbd>S</kbd> Choke <kbd>A</kbd> Armlock <kbd>Z</kbd> Leglock <kbd>T</kbd> Stretch</div>
+	<div class="keys" id="match-keys"><kbd>Arrows</kbd> Move <kbd>Z</kbd> Run <kbd>A</kbd> Attack <kbd>S</kbd> Grapple or reverse <kbd>T</kbd> Taunt <kbd>Space</kbd> Stamina <kbd>Esc</kbd> Wrestlers</div>
+	<div id="result" hidden><h1 id="winner"></h1><p id="finish"></p><kbd>Enter</kbd> Rematch <kbd>Esc</kbd> Change wrestlers <kbd>Tab</kbd> Next company</div>
+</div>
+
+<div class="layer"><div id="callout" role="status"></div></div>
+
+<div class="layer" id="start">
+	<h1>Ironrope</h1>
+	<p id="start-text">Loading…</p>
+	<table>
+		<tr><td><kbd>Arrows</kbd></td><td>Move. Push into the ropes to climb out</td></tr>
+		<tr><td><kbd>A</kbd></td><td>Attack. The third hit in a row knocks down</td></tr>
+		<tr><td><kbd>S</kbd></td><td>Grapple. Press just before a hit to reverse it</td></tr>
+		<tr><td><kbd>Z</kbd></td><td>Hold to run</td></tr>
+		<tr><td><kbd>T</kbd></td><td>Taunt. Your next hit does more damage</td></tr>
+		<tr><td><kbd>Space</kbd></td><td>Hold for stamina. Tap to kick out or escape</td></tr>
+		<tr><td><kbd>X</kbd></td><td>Pin an opponent on the floor</td></tr>
+	</table>
+</div>
+<!--SCRIPT-->
+</body>
+</html>

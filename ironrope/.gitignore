@@ -1,0 +1,19 @@
+# Unreal output
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Packages/
+
+# IDE and generated projects
+.vs/
+.idea/
+.vscode/
+*.sln
+*.slnx
+*.code-workspace
+
+# Standalone tools
+/Tools/**/build/
+/Tools/**/target/
+node_modules/
